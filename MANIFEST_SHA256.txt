@@ -1,0 +1,23 @@
+ABILENE TRAFFIC ENGINEERING REPRODUCTION PACKAGE
+
+Files are relative to the extracted project root.
+SHA-256 and byte sizes are recorded for every file except this manifest.
+
+1b6796f0399d05972d00e555a4852702014377c3d4b4929dde982a9ac2dd25ec         54  .gitignore
+b233ef93ef3ef99c954e569b2022f0fbfb6192339838b9dad831a1712a5ec933       6679  README.md
+0d13e1719e2b23a71d19bd3a0ef9c43e984fb2c9cc2ae0b46dad2747b39f08d6       2836  data/README.md
+29490ec2070a875e59c5b60af66fdc3e54119a045f4aaabcaab5e216374ba07b        734  data/abilene_topology.csv
+e0b89bf3e67b35e6f09544c7fc490df6428073b6dd3f6677867b2e4ddb802af2       3143  data/traffic_matrix_20040302_1830.csv
+5e3ecc89435255eaf8ed32d4064558f53e1b0855c7de36cb2dcd104130895ffc     125707  figures/abilene_topology.png
+67cf18e5afd93b1830bad631f3cbc3678a56659f91ee424a248b41102de7a2c0     278747  figures/link_utilization_comparison.png
+0e35b185a7f9c93bacf85a61a0de478cb88572a7482281bd8b4ca8a7271f7906     198889  figures/n1_failure_analysis.png
+5dbd2d735c9f015e574e1be1b8fa5cfbfd3565b4a65950f4b1add35c54a1dc50     101668  figures/traffic_scaling_stress.png
+09d49261deb86fcc3428705cab515d431da464fe171e8a88f647ffd21dbb8a75         66  requirements.txt
+ca12d1ea47e7325a1202904c84db4388bfcc38f4a3b4e7bd1ad500a3cd1caa37       4056  results/console_output.txt
+cfc7632e99e97f217ab383ac17d6f0e5c67ddb67cfb4fa8e5a3fc32af20a915d       2731  results/link_utilization.csv
+3bac9b162411b2d63b089c53298945ee491e03c0558d67e65f3a8c663f16f2f0       1729  results/n1_link_failures.csv
+407e165243aa4b948d4dbecb2adfbefc3887681d34c61bb44331b906f84cfa72       2531  results/run_metadata.json
+65e58008b77598635c2dc3fccc6f4a114c66e104be0c3bfb0ad38e1c37923c4b        276  results/summary.csv
+fdffeb25a898937f887e44f296aa1e74c67f5d6ea7d8824709a4a4cca1252f6b        348  results/traffic_scaling.csv
+bd01344927cb32dff18f1f045baa61a262c7a253a91ab33bb6e70e078d7049d9      25565  src/main.py
+97b0cad0a47c3397211f9acf2c947d384b48dab0d6a4cc2aa2d911899002cc64       3486  tests/test_model.py

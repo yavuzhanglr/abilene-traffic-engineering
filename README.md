@@ -2,12 +2,13 @@
 
 A reproducible optimization project comparing OSPF-weighted Equal-Cost Multi-Path (ECMP) routing with a minimax multi-commodity flow linear programming (LP) model on the Abilene backbone network.
 
-The project investigates how centralized traffic engineering can reduce maximum network link utilization under normal operating conditions, increased traffic demand, and single-link failures.
+The repository contains the implementation, input data, validation tests, numerical outputs, and figures. The paper PDF and graphical abstract are separate submission files and are intentionally not included.
 
-## Project Structure
+## Repository Structure
 
 ```text
 abilene-traffic-engineering/
+├── MANIFEST_SHA256.txt
 ├── README.md
 ├── requirements.txt
 ├── data/
@@ -15,9 +16,7 @@ abilene-traffic-engineering/
 │   ├── abilene_topology.csv
 │   └── README.md
 ├── src/
-│   ├── main.py
-│   ├── generate_paper_tables.py
-│   └── reproduce.py
+│   └── main.py
 ├── tests/
 │   └── test_model.py
 ├── results/
@@ -26,8 +25,7 @@ abilene-traffic-engineering/
 │   ├── traffic_scaling.csv
 │   ├── n1_link_failures.csv
 │   ├── run_metadata.json
-│   ├── console_output.txt
-│   └── generated LaTeX tables and macros
+│   └── console_output.txt
 └── figures/
     ├── abilene_topology.png
     ├── link_utilization_comparison.png
@@ -35,48 +33,27 @@ abilene-traffic-engineering/
     └── n1_failure_analysis.png
 ```
 
-The `results/` and `figures/` directories contain generated experimental outputs. They are included for reference and can be regenerated using the reproduction workflow.
-
 ## Methodology
 
-The project formulates traffic engineering as a continuous multi-commodity flow linear programming problem.
+The optimization model is a continuous multi-commodity flow LP. Its objective is to minimize maximum utilization across all directed links. A second optimization stage selects a minimum OSPF-weighted-cost solution among solutions that preserve the optimal maximum utilization (within a small numerical tolerance).
 
-The primary objective is to minimize maximum utilization across all directed network links while satisfying:
+The LP enforces per-commodity flow conservation, directed-link capacity constraints, and nonnegative flow variables. It is solved using SciPy's `linprog` interface with the HiGHS solver.
 
-- Flow conservation constraints.
-- Link capacity constraints.
-- Non-negativity constraints on traffic flows.
+The ECMP baseline is a flow-level abstraction: at each router, traffic is equally split among outgoing next hops that preserve minimum OSPF path cost. It is not a packet-level or hash-based router simulation.
 
-A two-stage lexicographic optimization approach is used:
+### Experiments
 
-1. Minimize the maximum link utilization.
-2. Minimize total OSPF-weighted traffic cost while maintaining the optimal maximum utilization.
-
-The implementation uses SciPy's `linprog` interface with the HiGHS solver.
-
-### Experimental Evaluations
-
-Three main experiments are performed:
-
-1. **Baseline comparison:** Compares OSPF-weighted ECMP routing against the minimax LP solution under normal network conditions.
-2. **Traffic scaling:** Evaluates network utilization under uniform demand multipliers of 1x, 2x, 5x, 10x, and 12x.
-3. **Single-link failure analysis:** Evaluates routing performance after removing each of the 15 bidirectional physical links, including both directions.
-
-The implementation also performs automated checks of flow conservation, non-negativity, and capacity feasibility.
+1. **Normal-operation comparison:** OSPF-weighted ECMP versus the minimax LP.
+2. **Traffic scaling:** Uniform demand multipliers of 1x, 2x, 5x, 10x, and 12x.
+3. **Single-link failure analysis:** Each of the 15 bidirectional physical links is removed in both directions. The resulting topology is checked for connectivity before the routing models are solved.
 
 ## Dataset
 
-The experiments use the following inputs:
+The included inputs describe the Abilene network with 12 routers, 15 bidirectional physical links (30 directed arcs), and 132 directed origin-destination demands.
 
-- Abilene backbone topology: 12 routers and 15 bidirectional physical links (30 directed arcs).
-- A measured five-minute origin-destination traffic matrix dated March 2, 2004, at 18:30.
-- Published OSPF link weights and link capacities.
+The traffic input is one measured five-minute matrix dated March 2, 2004, at 18:30. The topology includes published OSPF weights and capacities. See [`data/README.md`](data/README.md) for provenance, units, transformations, source URLs, and SHA-256 checksums.
 
-Both input datasets are included in the `data/` directory.
-
-See `data/README.md` for source URLs, provenance, units, transformations, and SHA-256 checksums.
-
-**Data scope:** The empirical evaluation uses one historical measured traffic-matrix snapshot, not the complete 48,096-matrix archive. Traffic scaling and single-link failure experiments are controlled scenarios, not additional measured traffic observations.
+**Scope:** The empirical analysis uses one measured traffic-matrix snapshot, not the entire 48,096-matrix archive. Traffic scaling values are synthetic stress scenarios, not additional measurements.
 
 ## Requirements
 
@@ -116,60 +93,48 @@ Install dependencies:
 python -m pip install -r requirements.txt
 ```
 
-## Reproducing the Experiments
+## Reproducing the Paper's Results and Figures
 
-Run the complete workflow from the repository root:
+There is one entry point. From the repository root, run:
 
 ```bash
-python src/reproduce.py
+python src/main.py
 ```
 
-The workflow:
+This command reruns the complete experiment from the two included input CSV files. It computes the ECMP baseline and minimax LP, evaluates all traffic-scaling cases and all 15 physical-link failures, performs post-solve feasibility checks, and regenerates the numerical outputs and figures.
 
-1. Loads and validates the input datasets.
-2. Computes the OSPF-weighted ECMP baseline.
-3. Solves the two-stage minimax multi-commodity flow LP.
-4. Evaluates traffic scaling scenarios and single-link failures.
-5. Generates numerical result CSV files and experiment metadata.
-6. Generates supporting LaTeX tables and result macros.
-7. Generates experiment figures.
+The run regenerates:
 
-Generated outputs are saved in the `results/` and `figures/` directories.
+- `results/summary.csv` — normal-operation metrics for ECMP and LP.
+- `results/link_utilization.csv` — load and utilization for every directed link.
+- `results/traffic_scaling.csv` — ECMP and LP maximum utilization at each demand multiplier.
+- `results/n1_link_failures.csv` — results for every physical-link failure, including the infeasible bridge outage.
+- `results/run_metadata.json` — dataset provenance, software environment, solver, model dimensions, and aggregate metrics.
+- All four PNG figures in `figures/`, including the topology, link-utilization comparison, traffic-scaling plot, and N-1 failure analysis.
+- `results/console_output.txt` — complete execution log, including the numerical tables printed by the program.
 
-The complete execution log is saved as:
+The generated CSV files and console output contain the numerical values to compare against the paper. The figures provide the corresponding visual comparisons. No separate reproduction script, LaTeX table generator, graphical-abstract generator, or LaTeX installation is required.
 
-```text
-results/console_output.txt
-```
+## Tests
 
-## Running the Tests
-
-Run the automated test suite:
+Run the automated tests:
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-The tests validate the input datasets, optimization results, and single-link failure classification.
+The tests check dataset coverage, normal-operation results, traffic-scaling results, and single-link-failure outcomes.
 
-## Model Interpretation
+## Interpretation and Limitations
 
-The LP is a continuous multi-commodity flow model that allows fractional splitting of each origin-destination demand across multiple routes.
-
-The baseline is a flow-level abstraction that equally splits traffic among minimum-OSPF-cost next hops. It is not a packet-level simulation of router ECMP.
-
-The optimized solution represents a centralized traffic-engineering benchmark. Implementing such fractional routing may require mechanisms such as tunnels, SDN, or segment routing.
-
-The reported OSPF-weighted traffic cost is measured in Mbps multiplied by OSPF metric. It does not represent latency, physical distance, or monetary cost.
-
-## Limitations
-
-- The empirical comparison uses one historical traffic-matrix snapshot.
-- Traffic scaling scenarios are synthetic capacity stress tests.
-- The LP assumes continuous fractional traffic splitting.
+- The LP permits continuous fractional splitting of each OD demand across routes. A practical deployment may require tunnels, SDN, or segment routing.
+- The ECMP baseline equally splits flow at each router among minimum-OSPF-cost next hops. It does not emulate packet hashing.
+- OSPF-weighted traffic cost is measured in Mbps multiplied by OSPF metric. It is not latency, physical distance, or monetary cost.
+- Only one measured historical traffic matrix is used for the empirical baseline.
+- Uniform demand scaling is a synthetic capacity stress test. Because the model is linear and homogeneous, proportional scaling is not independent empirical evidence.
+- Single-link failure scenarios assume traffic can be reoptimized after the failure.
 - Packet-level hashing, queueing delay, packet loss, and routing convergence are not modeled.
-- Link-failure experiments assume traffic can be reoptimized after a failure.
-- One physical-link failure disconnects the topology.
+- Removing one bridge disconnects the topology, making all-OD routing infeasible for that scenario.
 
 ## Data Sources
 
@@ -179,4 +144,4 @@ The reported OSPF-weighted traffic cost is measured in Mbps multiplied by OSPF m
 
 ## License
 
-This repository is provided for academic and research purposes.
+Provided for academic and research purposes. Consult the original data sources for their reuse terms and preserve attribution.

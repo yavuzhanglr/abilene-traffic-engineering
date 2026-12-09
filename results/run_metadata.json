@@ -7,6 +7,15 @@
   "number_of_bidirectional_links": 15,
   "number_of_directed_arcs": 30,
   "number_of_od_demands": 132,
+  "number_of_flow_variables": 3960,
+  "number_of_decision_variables_including_utilization": 3961,
+  "number_of_reduced_flow_balance_equalities": 1452,
+  "number_of_directed_link_capacity_constraints": 30,
+  "second_stage_utilization_tolerance": 1e-09,
+  "directed_link_capacity_values_mbps": {
+    "2480.0": 2,
+    "9920.0": 28
+  },
   "total_demand_mbps": 3915.2941619999997,
   "baseline_max_utilization_pct": 9.415932006048386,
   "lp_max_utilization_pct": 5.719569676612903,
