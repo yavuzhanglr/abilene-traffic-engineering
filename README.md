@@ -1,38 +1,32 @@
-# Reproducible research package: Minimax Traffic Engineering in the Abilene Backbone Network
+# Minimax Traffic Engineering in the Abilene Backbone Network
 
-This package contains the paper, the exact CSV inputs used in the experiments, the Python implementation, automated tests, generated result CSVs, figures, and scripts that regenerate the numerical results and the IEEE paper tables.
+A reproducible optimization project comparing OSPF-weighted Equal-Cost Multi-Path (ECMP) routing with a minimax multi-commodity flow linear programming (LP) model on the Abilene backbone network.
 
-## What is included
+The project investigates how centralized traffic engineering can reduce maximum network link utilization under normal operating conditions, increased traffic demand, and single-link failures.
+
+## Project Structure
 
 ```text
-abilene_project/
-├── paper.tex                         # IEEE conference paper source
-├── paper.pdf                         # compiled IEEE paper
-├── graphical_abstract.png            # generated from experiment outputs
+abilene-traffic-engineering/
 ├── README.md
 ├── requirements.txt
 ├── data/
-│   ├── traffic_matrix_20040302_1830.csv  # measured OD matrix (input)
-│   ├── abilene_topology.csv              # topology, capacities, OSPF weights (input)
-│   └── README.md                         # provenance, units, transformations, checksums
+│   ├── traffic_matrix_20040302_1830.csv
+│   ├── abilene_topology.csv
+│   └── README.md
 ├── src/
-│   ├── main.py                         # ECMP baseline, LP model, experiments, CSVs, figures
-│   ├── generate_paper_tables.py        # generates LaTeX macros and tables from result CSVs
-│   ├── make_graphical_abstract.py      # generates graphical abstract from result CSVs
-│   └── reproduce.py                    # one-command end-to-end reproduction driver
+│   ├── main.py
+│   ├── generate_paper_tables.py
+│   ├── make_graphical_abstract.py
+│   └── reproduce.py
 ├── tests/
-│   └── test_model.py                   # input, LP result, and outage-classification tests
+│   └── test_model.py
 ├── results/
 │   ├── summary.csv
 │   ├── link_utilization.csv
 │   ├── traffic_scaling.csv
 │   ├── n1_link_failures.csv
-│   ├── run_metadata.json
-│   ├── paper_macros.tex                # generated values used in paper prose/abstract
-│   ├── table_normal.tex                # generated normal-operation table
-│   ├── table_scaling.tex               # generated scaling table
-│   ├── table_n1.tex                    # generated failure table
-│   └── console_output.txt              # captured reproducibility run
+│   └── run_metadata.json
 └── figures/
     ├── abilene_topology.png
     ├── link_utilization_comparison.png
@@ -40,42 +34,133 @@ abilene_project/
     └── n1_failure_analysis.png
 ```
 
-## Reproduce the results and paper
+The `results/` and `figures/` directories contain generated experiment outputs. They can be regenerated using the reproduction workflow.
 
-Python 3.10 or newer is recommended. From this directory:
+## Methodology
+
+The project formulates traffic engineering as a continuous multi-commodity flow linear programming problem.
+
+The optimization objective is to minimize the maximum utilization across all directed network links while satisfying flow-conservation and link-capacity constraints.
+
+The implementation uses SciPy's `linprog` interface with the HiGHS solver.
+
+Three main experimental evaluations are performed:
+
+1. **Baseline comparison:** Compares OSPF-weighted ECMP routing against the minimax LP solution under normal network conditions.
+2. **Traffic scaling:** Evaluates network utilization under uniform demand multipliers of 1x, 2x, 5x, 10x, and 12x.
+3. **Single-link failure analysis:** Evaluates routing performance after removing each of the 15 bidirectional physical links, including both directions.
+
+The implementation also performs automated checks of flow conservation, non-negativity, and capacity feasibility.
+
+## Dataset
+
+The experiments use the following inputs:
+
+- Abilene backbone topology: 12 routers and 15 bidirectional physical links (30 directed arcs).
+- A measured five-minute origin-destination traffic matrix dated March 2, 2004, at 18:30.
+- Published OSPF link weights and link capacities.
+
+Both input datasets are included in `data/`.
+
+See `data/README.md` for source URLs, provenance, units, transformations, and SHA-256 checksums.
+
+**Data scope:** The empirical evaluation uses one historical measured traffic-matrix snapshot, not the complete 48,096-matrix archive. Traffic scaling and single-link failure experiments are controlled scenarios, not additional measured traffic observations.
+
+## Requirements
+
+- Python 3.10 or newer
+- Dependencies listed in `requirements.txt`
+
+## Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/YOUR_USERNAME/abilene-traffic-engineering.git
+cd abilene-traffic-engineering
+```
+
+Create and activate a virtual environment:
 
 ```bash
 python -m venv .venv
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-# macOS/Linux: source .venv/bin/activate
-python -m pip install -r requirements.txt
-python src/reproduce.py --compile-paper
 ```
 
-The driver performs the entire workflow in order:
+Windows PowerShell:
 
-1. `src/main.py` loads the two included input CSVs, validates them, solves the OSPF-weight ECMP flow-level baseline and the two-stage minimax LP, evaluates five demand-scaling cases and all 15 single physical-link failure cases, audits flow conservation/capacity constraints, and writes all result CSVs, metadata, and paper figures.
-2. `src/generate_paper_tables.py` reads those result CSVs and writes the LaTeX macros and all three numerical tables used by `paper.tex`. Thus the paper's reported numerical values and tables are regenerated from the run outputs rather than retyped independently.
-3. `src/make_graphical_abstract.py` creates the graphical abstract using the generated CSVs and metadata.
-4. With `--compile-paper`, the driver compiles `paper.tex` twice using `pdflatex` to refresh cross-references and produce `paper.pdf`.
-5. The complete command output is saved to `results/console_output.txt`.
+```powershell
+.venv\Scripts\Activate.ps1
+```
 
-If you do not have a LaTeX installation, omit `--compile-paper`; the experiment, result tables, and graphical abstract are still regenerated. The included `paper.pdf` remains available for reading.
+macOS/Linux:
 
-## Run tests
+```bash
+source .venv/bin/activate
+```
+
+Install dependencies:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+## Reproducing the Experiments
+
+Run the complete workflow from the repository root:
+
+```bash
+python src/reproduce.py
+```
+
+The workflow:
+
+1. Loads and validates the input datasets.
+2. Computes the OSPF-weighted ECMP baseline.
+3. Solves the two-stage minimax multi-commodity flow LP.
+4. Evaluates traffic scaling scenarios and single-link failures.
+5. Generates numerical result CSVs and experiment metadata.
+6. Generates supporting LaTeX tables and the graphical abstract.
+7. Generates the experiment figures.
+
+Generated outputs are saved in the `results/` and `figures/` directories.
+
+The graphical abstract is generated as an output and is not stored in this repository as a submission document.
+
+## Running the Tests
+
+Run the automated test suite:
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-The tests check that the dataset contains all 132 directed OD pairs, the topology contains 30 directed arcs, the LP improves the peak-utilization result for the supplied snapshot, and the bridge outage is classified as disconnected.
+The tests validate the input datasets, optimization results, and single-link failure classification.
 
-## Main input data and scope
+## Model Interpretation
 
-The traffic file is the measured Abilene OD matrix timestamped `2004-03-02 18:30`, with 132 directed demands in Mbps. The topology file contains 12 routers, 15 bidirectional links (30 directed arcs), capacities converted to Mbps, and the published OSPF weights. See `data/README.md` for exact source URLs, source details, caveats, and SHA-256 checksums.
+The LP is a continuous multi-commodity flow model that allows fractional splitting of each origin-destination demand across multiple routes.
 
-**Scope:** this project uses one measured five-minute traffic matrix, not the complete 48,096-matrix archive. Uniform demand scaling is a synthetic capacity-headroom stress test; the N-1 cases are scenario-based rerouting experiments on the same measured traffic matrix. They are not additional measured traffic observations or time-series validation. SNDlib documentation warns that converted datasets may contain inaccuracies and missing intervals; preserve this caveat when discussing results.
+The baseline is a flow-level abstraction that equally splits traffic among minimum-OSPF-cost next hops. It is not a packet-level simulation of router ECMP.
 
-## Model interpretation
+The optimized solution represents a centralized traffic-engineering benchmark. Implementing such fractional routing may require mechanisms such as tunnels, SDN, or segment routing.
 
-The LP is a continuous multi-commodity flow model that allows fractional splitting of each OD demand over multiple routes. The baseline is a flow-level abstraction of equal splitting among all minimum-OSPF-cost next hops. The optimized routing is a centralized benchmark, not a packet-level simulation of router ECMP. The reported weighted path cost is Mbps multiplied by OSPF metric; it is not latency, distance, or monetary cost.
+The reported OSPF-weighted traffic cost is measured in Mbps multiplied by OSPF metric. It does not represent latency, physical distance, or monetary cost.
+
+## Limitations
+
+- The empirical comparison uses one historical traffic-matrix snapshot.
+- Traffic scaling scenarios are synthetic capacity stress tests.
+- The LP assumes continuous fractional traffic splitting.
+- Packet-level hashing, queueing delay, packet loss, and routing convergence are not modeled.
+- Link-failure experiments assume traffic can be reoptimized after a failure.
+- One physical-link failure disconnects the topology.
+
+## Data Sources
+
+- SNDlib: [Abilene Dynamic Traffic Matrices](https://sndlib.put.poznan.pl/dynamicmatrices.overview.action)
+- FNSS: [Abilene Network Topology](https://github.com/fnss/fnss/blob/master/test/resources/abilene-topo.txt)
+- Zhang et al. (2003): [Fast Accurate Computation of Large-Scale IP Traffic Matrices from Link Loads](https://doi.org/10.1145/885651.781053)
+
+## License
+
+This repository is provided for academic and research purposes.
