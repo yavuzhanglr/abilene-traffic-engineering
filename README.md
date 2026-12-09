@@ -17,7 +17,6 @@ abilene-traffic-engineering/
 ├── src/
 │   ├── main.py
 │   ├── generate_paper_tables.py
-│   ├── make_graphical_abstract.py
 │   └── reproduce.py
 ├── tests/
 │   └── test_model.py
@@ -26,7 +25,9 @@ abilene-traffic-engineering/
 │   ├── link_utilization.csv
 │   ├── traffic_scaling.csv
 │   ├── n1_link_failures.csv
-│   └── run_metadata.json
+│   ├── run_metadata.json
+│   ├── console_output.txt
+│   └── generated LaTeX tables and macros
 └── figures/
     ├── abilene_topology.png
     ├── link_utilization_comparison.png
@@ -34,17 +35,28 @@ abilene-traffic-engineering/
     └── n1_failure_analysis.png
 ```
 
-The `results/` and `figures/` directories contain generated experiment outputs. They can be regenerated using the reproduction workflow.
+The `results/` and `figures/` directories contain generated experimental outputs. They are included for reference and can be regenerated using the reproduction workflow.
 
 ## Methodology
 
 The project formulates traffic engineering as a continuous multi-commodity flow linear programming problem.
 
-The optimization objective is to minimize the maximum utilization across all directed network links while satisfying flow-conservation and link-capacity constraints.
+The primary objective is to minimize maximum utilization across all directed network links while satisfying:
+
+- Flow conservation constraints.
+- Link capacity constraints.
+- Non-negativity constraints on traffic flows.
+
+A two-stage lexicographic optimization approach is used:
+
+1. Minimize the maximum link utilization.
+2. Minimize total OSPF-weighted traffic cost while maintaining the optimal maximum utilization.
 
 The implementation uses SciPy's `linprog` interface with the HiGHS solver.
 
-Three main experimental evaluations are performed:
+### Experimental Evaluations
+
+Three main experiments are performed:
 
 1. **Baseline comparison:** Compares OSPF-weighted ECMP routing against the minimax LP solution under normal network conditions.
 2. **Traffic scaling:** Evaluates network utilization under uniform demand multipliers of 1x, 2x, 5x, 10x, and 12x.
@@ -60,7 +72,7 @@ The experiments use the following inputs:
 - A measured five-minute origin-destination traffic matrix dated March 2, 2004, at 18:30.
 - Published OSPF link weights and link capacities.
 
-Both input datasets are included in `data/`.
+Both input datasets are included in the `data/` directory.
 
 See `data/README.md` for source URLs, provenance, units, transformations, and SHA-256 checksums.
 
@@ -68,15 +80,15 @@ See `data/README.md` for source URLs, provenance, units, transformations, and SH
 
 ## Requirements
 
-- Python 3.10 or newer
-- Dependencies listed in `requirements.txt`
+- Python 3.10 or newer.
+- Dependencies listed in `requirements.txt`.
 
 ## Installation
 
 Clone the repository:
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/abilene-traffic-engineering.git
+git clone https://github.com/yavuzhanglr/abilene-traffic-engineering.git
 cd abilene-traffic-engineering
 ```
 
@@ -86,13 +98,13 @@ Create and activate a virtual environment:
 python -m venv .venv
 ```
 
-Windows PowerShell:
+**Windows PowerShell:**
 
 ```powershell
 .venv\Scripts\Activate.ps1
 ```
 
-macOS/Linux:
+**macOS/Linux:**
 
 ```bash
 source .venv/bin/activate
@@ -118,13 +130,17 @@ The workflow:
 2. Computes the OSPF-weighted ECMP baseline.
 3. Solves the two-stage minimax multi-commodity flow LP.
 4. Evaluates traffic scaling scenarios and single-link failures.
-5. Generates numerical result CSVs and experiment metadata.
-6. Generates supporting LaTeX tables and the graphical abstract.
-7. Generates the experiment figures.
+5. Generates numerical result CSV files and experiment metadata.
+6. Generates supporting LaTeX tables and result macros.
+7. Generates experiment figures.
 
 Generated outputs are saved in the `results/` and `figures/` directories.
 
-The graphical abstract is generated as an output and is not stored in this repository as a submission document.
+The complete execution log is saved as:
+
+```text
+results/console_output.txt
+```
 
 ## Running the Tests
 
